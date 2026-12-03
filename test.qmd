@@ -10,6 +10,48 @@ box-defaults:
   border-color: "#1969AA"
 ---
 
+# Poster title {.poster-title}
+Jane Firstauthor
+John Secondauthor
+Jace Supervisor
+
+--- 
+
+# Introduction {width="50%", height="10cm"}
+
+Introduction of this awesome poster. 
+
+# {.stack}
+
+# Data 
+
+I used data from so and so using their API
+
+# Method 
+
+I analised the data... somehow
+
+---
+
+```{r}
+#| label: fig-main
+plot(pressure)
+```
+
+
+# 
+
+No heading box. 
+
+---
+
+# {.footer}
+mail@university.com
+
+
+
+
+
 
 :::: {.columns bleed="1.5cm"}
 ::: {.column width="100%" title-font-size="2em"}
