@@ -1,0 +1,115 @@
+---
+# title: "Can LLM-generated alt text be improved by incorporating null plots?"
+# author:
+#   - name: Maliny Po
+#     affiliations:
+#       - name: Department of Econometrics and Business Statistics, Monash University
+#   - name: Dianne H. Cook
+#     affiliations:
+#       - name: Department of Econometrics and Business Statistics, Monash University
+#   - name: Michael J. Lydeamore
+#     affiliations:
+#       - name: Department of Econometrics and Business Statistics, Monash University
+# feature-image: images/residual.png
+# footer-text: |
+#   **Email:** maliny.po@monash.edu \
+#   **LinkedIn:** in/malinypo -->
+# qr-image: images/qr.png
+# qr-label: "Link to Plotnarrate" 
+format:
+  typst:
+    papersize: a3
+    margin: { left: 0.5cm, right: 0.5cm, top: 2cm, bottom: 1.5cm }
+filters:
+  - typst-columns.lua
+
+box-defaults:
+  title-background: "#1969AA"
+  border-color: "#1969AA"  
+layout-direction: by-row
+---
+
+::: {.by-column}
+
+::: {.column width=100% border-width="0"}
+![](images/residual.png)
+:::
+
+:::
+
+# Data
+
+![Examples of residual plots used in the experiment.](images/grid.png){width=100%}
+
+The residual plots vary in the distribution of the predictor ($x$) and the shape of the polynomial pattern. Each plot is assigned an effect size, estimated as $\frac{\sqrt{n}}{\sigma}$, which measures the visibility of the pattern.
+
+
+# Methods
+
+![Different features extracted from the alt-text](images/features.png){width=100%}
+
+Each residual plot was given to the LLM in two forms: (v1) the residual plot alone and (v2) the residual plot embedded in a lineup of null plots. We used **plotnarrate** to generate alt-text for each input. We analysed two-word n-grams to identify common phrases and built a feature dictionary to extract nine features, their stated strength, and negations where applicable.
+
+---
+
+# Analysis
+
+1. Conducted a paired comparison of features described under the two input types.
+2. Fitted a mixed-effects model to assess whether the polynomial pattern was detected.
+
+
+```{=typst}
+#[
+#set text(size: 9pt)
+```
+
+$$
+\text{Detection}_{ij} = \beta_0 + \beta_1 \text{EffectSize}_{ij} + \beta_2\text{InputType}_{ij} + u_{j} + \epsilon_{ij}
+$$
+
+$$
+\text{where } u_{j} \sim N(0, \sigma^2)
+$$
+
+```{=typst}
+]
+```
+
+
+## Results
+
+![Visual signal strength by feature and input type.](images/vss_strength_comparison.png)
+
+With residual plots alone, the LLM identifies polynomial patterns only at strong signal levels. With both residual and lineup plots, it identifies patterns across weak, moderate, and strong signal levels. For other features, the stated strength shows little relationship with effect size. The LLM sometimes describes randomness despite large effect sizes or reports heteroscedasticity when it is absent, suggesting that it identifies patterns that are not present.
+
+![Predicted detection probabilities from the mixed-effects model: detection ~ effect_size + input_type + (1 | image).](images/poly_detection.png)
+
+---
+
+# 
+
+The mixed-effects model indicates that the LLM detects polynomial patterns more effectively when given both the residual plot and lineup plots. For both input types, detection improves as visual signal strength increases.
+
+::: {.highlight-box}
+**Main finding:** Null plots help the LLM assess polynomial signal strength but do not prevent it from describing patterns that are not present.
+:::
+
+
+# Discussion
+
+- The results suggest that null plots provide a comparative context for detecting polynomial patterns.
+
+- The strength analysis does not account for the frequency of each feature-strength category, meaning that the mean effect size for some categories may be based on only a few observations.
+
+- Features were extracted using an n-gram dictionary, which may fail to capture paraphrases or complex negations.
+
+::: {.soft-box}
+**Take-home message.** Further work is needed to improve LLMs’ ability to automatically describe plot structures.
+
+:::
+
+# Future Directions
+
+- Provide multiple null plots and statistical explanations to help LLMs compare data plots with random patterns.
+- Replace the feature dictionary with a text classifier to improve feature extraction.
+- Expand the training dataset to include a wider variety of residual plots and other plot types.

@@ -7,7 +7,7 @@ filters:
   - typst-columns.lua
 box-defaults:
   title-background: "#1969AA"
-  border-color: "#1969AA"
+  border-color: "#1969AA"  
 ---
 
 # Poster title {.poster-title}

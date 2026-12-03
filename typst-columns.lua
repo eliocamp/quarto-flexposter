@@ -181,8 +181,9 @@ local function emit_node(n, parent, gutter, out)
     out:extend(n.body)
     out:insert(raw("]),"))
   else
-    out:insert(raw(head .. ", gutter: " .. gutter .. ", children: ("))
-    for _, c in ipairs(n.children) do emit_node(c, n.kind, gutter, out) end
+    local node_gutter = n.gutter or gutter
+    out:insert(raw(head .. ", gutter: " .. node_gutter .. ", children: ("))
+    for _, c in ipairs(n.children) do emit_node(c, n.kind, node_gutter, out) end
     out:insert(raw(")),"))
   end
 end
@@ -204,8 +205,8 @@ local function emit_root(node, attrs, height, gutter, out)
 end
 
 -- ---------------------------------------------------------------- heading syntax
-local AX_DEFAULT = { P = "height", S = "width",  unit_kind = "v", band_kind = "h" }
-local AX_SWAP    = { P = "width",  S = "height", unit_kind = "h", band_kind = "v" }
+local AX_DEFAULT = { P = "height", S = "width",  unit_kind = "v", band_kind = "h", break_class = "column" }
+local AX_SWAP    = { P = "width",  S = "height", unit_kind = "h", band_kind = "v", break_class = "row" }
 
 local function is_h1(b) return b.t == "Header" and b.level == 1 end
 
@@ -232,7 +233,7 @@ local function parse_run(blocks, ax)
     if h then
       collect(h)
       local p = h.attributes[ax.P]
-      if p and (group or not is_pct(p)) and not band.p_size then band.p_size = p end
+      if p and (group or ax == AX_SWAP or not is_pct(p)) and not band.p_size then band.p_size = p end
     end
   end
 
@@ -270,11 +271,11 @@ local function parse_run(blocks, ax)
     if unit then
       if stack then
         joins = true
-      elseif unit.group and not empty and a[ax.S] == nil and not h.classes:includes("column") then
+      elseif unit.group and a[ax.S] == nil and not h.classes:includes(ax.break_class) then
         joins = true
       end
     elseif stack then
-      warn(".stack heading with nothing to stack onto; starting a new column")
+      warn(".stack heading with nothing to stack onto; starting a new " .. ax.break_class)
     end
     if joins then collect(h) else new_unit(h, false) end
     new_box(h, unit.layers)
@@ -312,7 +313,7 @@ local function build_nodes(bands, ax)
   return out
 end
 
-local function poster_run(blocks, swap)
+local function poster_run(blocks, swap, scope_attrs)
   local ax = swap and AX_SWAP or AX_DEFAULT
   local nodes = build_nodes(parse_run(blocks, ax), ax)
   local out = pandoc.List()
@@ -322,10 +323,18 @@ local function poster_run(blocks, swap)
     for _, n in ipairs(nodes) do
       for k, v in pairs(n.attrs) do attrs[k] = attrs[k] or v end
     end
-    emit_root({ kind = "h", children = nodes }, attrs, nil, default_gutter, out)
+    if scope_attrs then
+      for k, v in pairs(scope_attrs) do attrs[k] = v end
+    end
+    emit_root({ kind = "h", children = nodes }, attrs, attrs["height"], default_gutter, out)
   else
     for _, n in ipairs(nodes) do
-      emit_root(n, n.attrs, n.spec, default_gutter, out)
+      local attrs = {}
+      for k, v in pairs(n.attrs) do attrs[k] = v end
+      if scope_attrs then
+        for k, v in pairs(scope_attrs) do attrs[k] = v end
+      end
+      emit_root(n, attrs, attrs["height"] or n.spec, default_gutter, out)
     end
   end
   return out
@@ -334,6 +343,7 @@ end
 -- ---------------------------------------------------------------- explicit divs (fallback)
 local function has_cls(el, c) return el.t == "Div" and el.classes:includes(c) end
 local function is_layout_div(b) return has_cls(b, "columns") or has_cls(b, "rows") end
+local function is_mode_div(b) return has_cls(b, "by-column") or has_cls(b, "by-row") end
 
 local function box_from_blocks(content, style, spec)
   local title, body = nil, content
@@ -345,51 +355,115 @@ local function box_from_blocks(content, style, spec)
   return { kind = "box", title = title, body = body, style = style, spec = spec }
 end
 
-local function boxes_from_rows(rows_div, layers)
-  local boxes = {}
-  for _, r in ipairs(rows_div.content) do
-    if has_cls(r, "row") then
-      local ra = r.attributes
-      local st = resolve(concat(layers, { class_style(r), style_from_attrs(ra) }))
-      table.insert(boxes, box_from_blocks(r.content, st, ra["height"]))
+local layout_node_from_div
+local node_from_cell
+local mode_div_content
+
+local function content_with_layouts(content, layers)
+  local out = pandoc.List()
+  for _, block in ipairs(content) do
+    if is_layout_div(block) then
+      local node = layout_node_from_div(block, layers)
+      emit_root(node, block.attributes, block.attributes["height"], default_gutter, out)
+    elseif is_mode_div(block) then
+      out:extend(mode_div_content(block, layers))
+    elseif block.t == "Div" then
+      out:insert(pandoc.Div(content_with_layouts(block.content, layers), block.attr))
+    else
+      out:insert(block)
     end
   end
-  return boxes
+  return out
 end
 
-local function node_from_column(col)
-  local a = col.attributes
-  local layers = { class_style(col), style_from_attrs(a) }
-  local boxes = {}
-  if #col.content == 1 and has_cls(col.content[1], "rows") then
-    boxes = boxes_from_rows(col.content[1], layers)
+node_from_cell = function(cell, parent_kind, layers)
+  local attrs = cell.attributes
+  local cell_layers = concat(layers, { class_style(cell), style_from_attrs(attrs) })
+  local spec = attrs[parent_kind == "h" and "width" or "height"]
+  if #cell.content == 1 and is_layout_div(cell.content[1]) then
+    local node = layout_node_from_div(cell.content[1], cell_layers)
+    node.spec = spec
+    return node
   end
-  if #boxes == 0 then
-    boxes = { box_from_blocks(col.content, resolve(layers), nil) }
+
+  local body = content_with_layouts(cell.content, cell_layers)
+  return box_from_blocks(body, resolve(cell_layers), spec)
+end
+
+layout_node_from_div = function(el, layers)
+  local kind = has_cls(el, "columns") and "h" or "v"
+  local cell_class = kind == "h" and "column" or "row"
+  local children = {}
+  for _, cell in ipairs(el.content) do
+    if has_cls(cell, cell_class) then
+      table.insert(children, node_from_cell(cell, kind, layers))
+    end
   end
-  if #boxes == 1 then
-    boxes[1].spec = a["width"]
-    return boxes[1]
+
+  local attrs = el.attributes
+  return {
+    kind = kind,
+    children = children,
+    gutter = attrs["gutter"] and to_typst("padding", attrs["gutter"]) or nil,
+  }
+end
+
+mode_div_content = function(el, layers)
+  local swap = has_cls(el, "by-row")
+  if swap and has_cls(el, "by-column") then
+    warn("layout scope has both .by-column and .by-row; using .by-row")
   end
-  return { kind = "v", children = boxes, spec = a["width"] }
+  local kind = swap and "v" or "h"
+  local cell_class = swap and "row" or "column"
+  local out, run, cells = pandoc.List(), pandoc.List(), {}
+
+  local function flush_run()
+    if #run > 0 then
+      out:extend(poster_run(run, swap, el.attributes))
+      run = pandoc.List()
+    end
+  end
+  local function flush_cells()
+    if #cells > 0 then
+      emit_root({ kind = kind, children = cells }, el.attributes,
+                el.attributes["height"], default_gutter, out)
+      cells = {}
+    end
+  end
+
+  for _, block in ipairs(el.content) do
+    if has_cls(block, cell_class) then
+      flush_run()
+      table.insert(cells, node_from_cell(block, kind, layers))
+    elseif is_layout_div(block) or is_mode_div(block) then
+      flush_run()
+      flush_cells()
+      if is_mode_div(block) then
+        out:extend(mode_div_content(block, layers))
+      else
+        local node = layout_node_from_div(block, layers)
+        emit_root(node, block.attributes, block.attributes["height"], default_gutter, out)
+      end
+    else
+      flush_cells()
+      run:insert(block)
+    end
+  end
+  flush_run()
+  flush_cells()
+  return out
 end
 
 local function Div(el)
   if not quarto.doc.is_format("typst") then return nil end
   local a = el.attributes
   local out = pandoc.List()
-  if has_cls(el, "columns") then
-    local cols = {}
-    for _, c in ipairs(el.content) do
-      if has_cls(c, "column") then table.insert(cols, node_from_column(c)) end
-    end
-    if #cols == 0 then return nil end
-    emit_root({ kind = "h", children = cols }, a, a["height"], default_gutter, out)
-    return out
-  elseif has_cls(el, "rows") then
-    local boxes = boxes_from_rows(el, { class_style(el) })
-    if #boxes == 0 then return nil end
-    emit_root({ kind = "v", children = boxes }, a, a["height"], default_gutter, out)
+  if is_mode_div(el) then
+    return mode_div_content(el, {})
+  elseif is_layout_div(el) then
+    local node = layout_node_from_div(el, {})
+    if #node.children == 0 then return nil end
+    emit_root(node, a, a["height"], default_gutter, out)
     return out
   end
 end
@@ -414,7 +488,14 @@ function Pandoc(doc)
     end
   end
   if m["poster-gutter"] then default_gutter = pandoc.utils.stringify(m["poster-gutter"]) end
-  local swap = meta_is(m["poster-swap"], "true")
+  local direction = m["layout-direction"]
+  local swap = meta_is(direction, "by-row")
+  if direction ~= nil and not swap and not meta_is(direction, "by-column") then
+    warn("layout-direction must be by-row or by-column; using by-column")
+  end
+  if m["poster-swap"] ~= nil then
+    warn("poster-swap is no longer supported; use layout-direction: by-row or by-column")
+  end
   local enabled = not meta_is(m["poster"], "false")
 
   local used = false
@@ -432,14 +513,24 @@ function Pandoc(doc)
     end
   end
   for _, b in ipairs(doc.blocks) do
-    if is_layout_div(b) then flush(); blocks:insert(b)
+    if is_layout_div(b) or is_mode_div(b) then flush(); blocks:insert(b)
     else run:insert(b) end
   end
   flush()
 
   local result = pandoc.Pandoc(blocks, doc.meta)
-  result:walk({ Div = function(d) if is_layout_div(d) then used = true end end })
-  if used then result.blocks:insert(1, raw(HELPER)) end
+  result:walk({ Div = function(d) if is_layout_div(d) or is_mode_div(d) then used = true end end })
+  if used then
+    result.blocks:insert(1, raw(HELPER))
+    local brand = m["brand"]
+    local typography = type(brand) == "table" and brand["typography"]
+    local base = type(typography) == "table" and typography["base"]
+    if not m["mainfont"] and not (type(base) == "table" and base["family"]) then
+      local includes = pandoc.List({ pandoc.MetaBlocks({ raw('#set text(font: ("Arial", "Liberation Sans"))') }) })
+      if m["header-includes"] then includes:extend(m["header-includes"]) end
+      result.meta["header-includes"] = pandoc.MetaList(includes)
+    end
+  end
   return result
 end
 

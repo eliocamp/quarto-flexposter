@@ -1,0 +1,95 @@
+---
+title: "A flexible scientific poster"
+subtitle: "A header test"
+author:
+  - name: Jane Firstauthor
+    affiliations:
+      - name: First University
+      - name: Research Institute
+  - name: John Secondauthor
+    affiliation: Second University
+format:
+  typst:
+    papersize: a3
+    margin: { left: 1.5cm, right: 2.5cm, top: 2cm, bottom: 1.5cm }
+    template-partials:
+      - templates/typst-show.typ
+filters:
+  - typst-columns.lua
+
+box-defaults:
+  title-background: "#1969AA"
+  border-color: "#1969AA"  
+---
+
+
+
+# Introduction
+
+This is the introduction
+
+# {.stack}
+
+# Methods and data {height=70%}
+This goes next to the introduction.
+
+# 
+
+This goes below the method and data and has no heading
+
+---
+
+# Results
+
+This are the results, they take the whole page
+
+---
+
+# Discussion {width=70%}
+
+This is the discussion, 
+
+# Acknowledgements 
+
+Thanks to all of you.
+
+---
+
+# Nested explicit layout
+
+:::: {.columns gutter="0.5em"}
+::: {.column width="60%"}
+This column contains text followed by a nested grid.
+
+:::: {.columns gutter="0.3em"}
+::: {.column width="55%" background="#edf4fa"}
+### Nested column A
+This tests columns inside a column.
+:::
+::: {.column width="45%" background="#f5f5f5"}
+### Nested column B
+This tests a different nested column width.
+:::
+::::
+:::
+::: {.column width="40%"}
+:::: {.rows gutter="0.4em"}
+::: {.row height="45%" background="#f4f4f4"}
+### Upper row
+This row is inside a column.
+:::
+::: {.row}
+This row contains another nested horizontal layout.
+
+:::: {.columns}
+::: {.column width="50%"}
+Left nested cell.
+:::
+::: {.column width="50%"}
+Right nested cell.
+:::
+::::
+:::
+::::
+:::
+::::

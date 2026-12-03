@@ -6,7 +6,6 @@ Instead of setting the number of columns for the document or a fixed layout, it 
 
 Classes are used to define special content boxes such as poster-header, footer, etc..., but it's all grid underneath. 
 
-
 # Layout
 
 The fundamental syntax is quarto's columns/rows fenced divs, which is converted to typst grid and stacks. 
@@ -82,8 +81,9 @@ Column 2 - Row 2
 
 :::
 ::::
-
 ```
+
+Columns and rows can be nested recursively inside a `.column` or `.row`.
 
 # Content
 
@@ -126,11 +126,13 @@ This goes below methods and data and has no heading
 To make the syntax less verbose, we use syntactic sugar to compress  this at the cost of losing some flexibility. 
 This would be the primary user-level API, but the user can chose to use explicit columns/rows if they need extra flexibility.  
 
-There's two modes, "column-first" and "row-first" depending on whether the user needs to layout content top to bottom or left to right. 
+There's two modes, "by-column and "by-row" depending on whether the user needs to layout content top to bottom or left to right. 
 
-### Column-first mode
+### by-column
 
-Level 1 headings define columns and `---` define rows and nested rows can be done with `{.stack}`. So this works: 
+This is the default (`layout-direction: by-column`).
+Level 1 headings define columns, `---` starts a new row, and an empty `# {.stack}` starts a column whose following boxes are stacked vertically. 
+Use `{.column}` on a heading to start another column after a stack.
 
 ```quarto
 # Introduction
@@ -139,8 +141,7 @@ This is the introduction
 
 # {.stack}
 
-
-# Methods and data {heigh=70%}
+# Methods and data {height="70%"}
 
 This goes next to the introduction.
 
@@ -150,9 +151,18 @@ This goes below methods and data and has no heading
 
 and is equivalent to the previous example. 
 
-### Row-first mode
+### by-row 
 
-Level 1 headings define rows and `---` define columns and nested columns can be done with `{.stack}`. So this works: 
+Set `layout-direction: by-row` in the document YAML to switch to row-first mode:
+
+```yaml
+layout-direction: by-row
+```
+
+Level 1 headings define rows, `---` starts a new column, and an empty `# {.stack}` starts a row whose following boxes are arranged horizontally.
+Use `{.row}` on a heading to start another row after a stack. 
+Use `height` to size rows and `width` to size columns or individual boxes in a stack.
+
 
 ```quarto
 # Introduction
@@ -161,7 +171,7 @@ This is the introduction
 
 # {.stack}
 
-# Methods and data {heigh=70%}
+# Methods and data {width="70%"}
 
 This goes under to the introduction.
 
@@ -169,15 +179,24 @@ This goes under to the introduction.
 This goes next to methods and data and has no heading
 ```
 
+### Local layout modes
+
+Modes can be changed within a documemnt with a `.by-column` or `.by-row` fenced div. 
+This will override the document mode only for that section. 
  
 ## Elements
 
-Elements are handled with classes.  Some possible ones 
+(to-do)
 
-- **header**: full width; solid colour; big font; space for title, author, affiliation, adds logos. 
-* etc...
+Elements are handled with classes. 
+
+- **title**: full width; solid colour; big font; space for title, author, affiliation, adds logos. 
+
+- **footer**: ??
 
 # Style
+
+(to-do)
 
 Style is handled with brand.yaml. 
 This will set primary colours; typeface, etc... 
@@ -192,8 +211,9 @@ Source: https://www.monash.edu/brandbook/brand-elements
 
 Source: https://www.monash.edu/brandbook/brand-elements/fonts 
 
-Main font should be Helvetica Neue, fallback is Arial / Arial Narrow. 
-We can't distribute Helvetica, but we can set it as the preferred font with Arial as fallback. Will be used if the user has it.  
+Poster text defaults to Arial, with Liberation Sans as a fallback when Arial is
+not installed. Set Quarto's `mainfont` or a brand base font to use a different
+font. Fonts must be available to Typst on the rendering machine.
 
 ### Logo
 
@@ -204,3 +224,9 @@ Various versions depending on colour scale.
 #### Colours 
 
 Source: https://www.monash.edu/brandbook/brand-elements/colours
+
+
+
+# TODO:
+
+- Text aligment and justification
