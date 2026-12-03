@@ -1,0 +1,101 @@
+---
+title: "Box layout test"
+format:
+  typst:
+    papersize: a4
+    margin: { x: 1.5cm, y: 1.5cm }
+    keep-typ: true
+filters:
+  - typst-columns.lua
+---
+
+
+
+:::: {.columns}
+
+::: {.column width="100%"}
+## Introduction
+
+lorem ipsum blablabla
+:::
+::::
+
+
+:::: {.columns gutter="1em"}
+::: {.column width="30%"}
+Narrow column. `lorem` text here.
+:::
+::: {.column width="70%"}
+Wide column.
+
+:::: {.columns}
+::: {.column width="50%"}
+Nested left.
+:::
+::: {.column width="50%"}
+Nested right.
+:::
+::::
+:::
+::::
+
+
+:::: {.columns}  
+
+::: {.column width = "100%"}
+
+::: {.rows}
+
+::: {.row}
+blabla
+:::
+:::
+
+
+::: 
+::::
+
+
+:::: {.columns}  
+
+::: {.column width = "100%"}
+
+blabla
+
+
+::: 
+::::
+
+
+:::: {.columns gutter="0.5em"}
+::: {.column width="70%" fill="luma(200)" align="horizon"}
+Short text, vertically centred. The box still spans the full row.
+:::
+::: {.column width="30%"}
+Much longer text that sets the row height. Lorem ipsum dolor sit amet,
+consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore.
+:::
+::::
+
+
+:::: {.columns}
+::: {.column width="70%" fill="luma(50)"  align="horizon"}
+
+::: {.rows}
+
+::: {.row height="40%"}
+Short text. 
+:::
+
+:::
+
+:::
+
+
+::: {.column width="30%"}
+
+
+
+:::
+::::
+
