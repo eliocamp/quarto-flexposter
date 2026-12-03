@@ -1,101 +1,42 @@
 ---
-title: "Box layout test"
 format:
   typst:
-    papersize: a4
+    papersize: a3
     margin: { x: 1.5cm, y: 1.5cm }
-    keep-typ: true
 filters:
   - typst-columns.lua
+box-defaults:
+  title-background: "#1969AA"
+  border-color: "#1969AA"
 ---
 
 
-
-:::: {.columns}
-
-::: {.column width="100%"}
-## Introduction
-
-lorem ipsum blablabla
+:::: {.columns bleed="1.5cm"}
+::: {.column width="100%" title-font-size="2em"}
+# Poster title
+Authors and affiliations.
 :::
 ::::
-
-
-:::: {.columns gutter="1em"}
-::: {.column width="30%"}
-Narrow column. `lorem` text here.
-:::
-::: {.column width="70%"}
-Wide column.
-
-:::: {.columns}
-::: {.column width="50%"}
-Nested left.
-:::
-::: {.column width="50%"}
-Nested right.
-:::
-::::
-:::
-::::
-
-
-:::: {.columns}  
-
-::: {.column width = "100%"}
-
-::: {.rows}
-
-::: {.row}
-blabla
-:::
-:::
-
-
-::: 
-::::
-
-
-:::: {.columns}  
-
-::: {.column width = "100%"}
-
-blabla
-
-
-::: 
-::::
-
 
 :::: {.columns gutter="0.5em"}
-::: {.column width="70%" fill="luma(200)" align="horizon"}
-Short text, vertically centred. The box still spans the full row.
-:::
-::: {.column width="30%"}
-Much longer text that sets the row height. Lorem ipsum dolor sit amet,
-consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore.
-:::
-::::
-
-
-:::: {.columns}
-::: {.column width="70%" fill="luma(50)"  align="horizon"}
-
+::: {.column width="40%"}
 ::: {.rows}
-
-::: {.row height="40%"}
-Short text. 
+::: {.row height="35%"}
+# Introduction
+Lorem ipsum dolor sit amet.
 :::
-
+::: {.row}
+# Methods
+Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 :::
-
 :::
-
-
+:::
 ::: {.column width="30%"}
-
-
-
+# Results
+Much longer text that sets the height. Lorem ipsum dolor sit amet,
+consectetur adipiscing elit, sed do eiusmod tempor incididunt.
+:::
+::: {.column width="30%" border-width="2" background="#f2f2f2"}
+No title, so only the body is drawn. No border either.
 :::
 ::::
-
